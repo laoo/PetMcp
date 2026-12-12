@@ -323,9 +323,12 @@ void Application::runProgram( std::filesystem::path const& path )
     mProgramWaiting = path;
     return;
   }
+  // `path` may be the waiting program itself, which the reset ends: a copy outlives it.
+  auto const program = path;
   mProgramWaiting.reset();
-  auto const response = isDiskImage( path ) ? request( "disk.run", { { "path", path.string() } } )
-                                            : request( "program.load", { { "path", path.string() }, { "run", true } } );
+  auto const response = isDiskImage( program )
+                            ? request( "disk.run", { { "path", program.string() } } )
+                            : request( "program.load", { { "path", program.string() }, { "run", true } } );
   mLastError = response.at( "ok" ) == true ? std::string{} : response.at( "error" ).at( "message" ).get<std::string>();
 }
 
