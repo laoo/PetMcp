@@ -7,8 +7,8 @@ answers it. **This file only shrinks.**
 
 A read of `$9000` or `$9002` selects neither YM2149F
 ([hardware/expansion-board.md](hardware/expansion-board.md)). The board's author expects the
-PET's pull-ups to give `$FF`; VICE and TangPet give the last byte the bus carried, which for
-`LDA $9000` is `$90`. The emulator gives `$FF`. `PRINT PEEK(36864)` on the real PET answers it:
+PET's pull-ups to give `$FF`; VICE gives the last byte the bus carried, which for `LDA $9000` is
+`$90`. The emulator and TangPet give `$FF`. `PRINT PEEK(36864)` on the real PET answers it:
 255 or 144.
 
 ## Which NODISKEMU the SD2PET runs
