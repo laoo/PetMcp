@@ -150,7 +150,8 @@ private:
     TALK_ABORT_RELEASE,
     /// The fast talk: until the PET holds NRFD and NDAC low; a block to
     /// offer; its bytes, each taken by a fall of NDAC and followed by the
-    /// next; cut by the PET; over, until ATN.
+    /// next; cut by the PET, which may go on by holding both low again;
+    /// nothing to send, until ATN.
     FAST_WAIT_LISTENER,
     FAST_BLOCK,
     FAST_SEND,

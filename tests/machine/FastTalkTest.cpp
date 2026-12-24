@@ -174,6 +174,23 @@ public:
     commands( { UNTALK } );
   }
 
+  /// NRFD high and low again without ATN, NDAC low meanwhile as a STA $E821
+  /// with $34 pulls it: the talk ends and begins anew.
+  void breakOff()
+  {
+    pull( IEEE_NRFD, false );
+    idle( 10 );
+    CHECK_FALSE( bus.low( IEEE_DAV ) );
+    CHECK_FALSE( bus.low( IEEE_EOI ) );
+    pull( IEEE_NDAC, true );
+    idle( 10 );
+    CHECK_FALSE( bus.low( IEEE_DAV ) );
+    pull( IEEE_NRFD, true );
+    idle( 4 );
+    pull( IEEE_NDAC, false );
+    idle( 10 );
+  }
+
   /// Whether a block comes at all.
   bool offered()
   {
@@ -389,6 +406,34 @@ TEST_CASE( "a block not taken whole comes again", "[drive][fast]" )
   auto const second = pet.take();
   CHECK( second.data == sectorOf( pet.image(), 1, 1 ) );
   pet.untalk();
+}
+
+TEST_CASE( "NRFD high and low again sends the block from its start, without another TALK", "[drive][fast]" )
+{
+  PetEnd pet{ true };
+  pet.open( 5, "#" );
+  pet.command( "U1:5 0 35 15" );
+  pet.talk( 5, true );
+  for ( std::size_t const taken : { std::size_t{ 0 }, std::size_t{ 100 }, std::size_t{ 255 } } )
+  {
+    INFO( taken );
+    pet.take( taken );
+    pet.breakOff();
+  }
+  auto const buffer = pet.take();
+  CHECK( buffer.data == sectorOf( pet.image(), 35, 15 ) );
+
+  // Behind a block taken whole the next one comes, and the last keeps EOI.
+  pet.breakOff();
+  pet.take( 40 );
+  pet.breakOff();
+  auto const last = pet.take();
+  CHECK( last.data == sectorOf( pet.image(), 35, 16 ) );
+  CHECK( last.eoi );
+  pet.breakOff();
+  CHECK_FALSE( pet.offered() );
+  pet.untalk();
+  CHECK( pet.drive.status() == "00, OK,00,00" );
 }
 
 TEST_CASE( "a file goes in blocks, the last filled up with zeros and under EOI", "[drive][fast]" )

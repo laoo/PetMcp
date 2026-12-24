@@ -768,7 +768,8 @@ void Sd2Pet::step( Clock now )
       mEoi = true;
       mDataTalk = false;
       apply( now );
-      mState = State::FAST_WAIT_ATN;
+      // ATN ends the talk there; NRFD and NDAC low again without it go on
+      mState = State::FAST_WAIT_LISTENER;
       break;
 
     case State::FAST_WAIT_ATN:
