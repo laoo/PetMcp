@@ -57,6 +57,22 @@ void Pia6520::updateIrq( Clock from )
   mIrq.set( active, from );
 }
 
+// In pulse mode a line is low only for the cycle of a pulse, so its level is
+// all there is to keep of one.
+void Pia6520::endPulses()
+{
+  if ( !mCaState && isPulseMode( mControlA ) )
+  {
+    mPorts.setCa2( true );
+    mCaState = true;
+  }
+  if ( !mCbState && isPulseMode( mControlB ) )
+  {
+    mPorts.setCb2( true );
+    mCbState = true;
+  }
+}
+
 bool Pia6520::irq( Clock clock ) const
 {
   return mIrq.at( clock );
@@ -123,13 +139,9 @@ void Pia6520::store( std::uint16_t address, std::uint8_t byte, Clock now )
     mPorts.storePb( static_cast<std::uint8_t>( mPortB | ~mDdrB ) );
     if ( isHandshake( mControlB ) )
     {
+      // In pulse mode, until the next cycle: endPulses().
       mPorts.setCb2( false );
       mCbState = false;
-      if ( isPulseMode( mControlB ) )
-      {
-        mPorts.setCb2( true );
-        mCbState = true;
-      }
     }
     break;
 
@@ -192,6 +204,11 @@ std::uint8_t Pia6520::readRegister( std::uint16_t address, bool peek, Clock now 
       // Reading the port clears CA1's and CA2's flags.
       mControlA &= 0x3fU;
       updateIrq( now );
+      if ( isHandshake( mControlA ) )
+      {
+        mPorts.setCa2( false );
+        mCaState = false;
+      }
     }
     return static_cast<std::uint8_t>( ( mPorts.readPa() & ~mDdrA ) | ( mPortA & mDdrA ) );
 

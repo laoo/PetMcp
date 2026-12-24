@@ -39,6 +39,19 @@ cycle `k`, after the 6502's access of that cycle, so a write in cycle `k` or bef
 character `k`. TangPet has it so, and VICE's prefetch, which takes a write while the beam has not
 reached it, agrees.
 
+## Following the data sheet where VICE falls short
+
+**CA2 and CB2 in the 6520's handshake and pulse modes.** Rockwell's R6520 data sheet has a read of
+port A drive CA2 low, as a write to port B does CB2: until CA1's active edge in the handshake mode,
+for one cycle in the pulse mode. VICE leaves the read of port A out, and ends CB2's pulse in the
+cycle that began it, so that nothing on the line can see it (`piacore.c`). The emulator does both,
+as TangPet does (`eda_proj/src/pet/pia6520.v`). On the PET, `$2C` in `$E821` makes every
+`LDA $E820` acknowledge its byte on NDAC by itself; the kernal uses neither mode. The pulse has not
+been measured on a real PET.
+
+The line falls after the access and rises before the next cycle's, so a device that looks once a
+cycle finds it low once.
+
 ## Departing from all of them
 
 **Video RAM at power-up.** VICE fills it at random. The emulator must be deterministic, so it

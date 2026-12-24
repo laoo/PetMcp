@@ -9,6 +9,7 @@ add_executable( pet_tests
   machine/DriveTest.cpp
   machine/KeyboardTest.cpp
   machine/MachineTest.cpp
+  machine/Pia6520Test.cpp
   machine/StateAndDebugTest.cpp
   machine/TraceTest.cpp
   machine/Via6522Test.cpp

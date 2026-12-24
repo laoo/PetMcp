@@ -5,7 +5,9 @@
 
 // The 6520 PIA, ported from VICE's src/piacore.c at the owner's VICE commit
 // 167bcac (3.10), with what VICE leaves out left out: CA2 and CB2 as inputs
-// raise no flags, and reading port A in handshake mode does not drive CA2.
+// raise no flags. Two things follow the 6520's data sheet instead: a read of
+// port A drives CA2 in the handshake and pulse modes, and a pulse lasts a
+// cycle (docs/hardware/machine.md).
 
 #include "Clock.hpp"
 
@@ -54,6 +56,16 @@ public:
   /// The reset line: every register cleared, both control lines high.
   void reset( Clock now );
 
+  /// The start of a cycle, before the 6502's access in it: a pulse the last
+  /// cycle's access began on CA2 or CB2 ends.
+  void beginCycle()
+  {
+    if ( !mCaState || !mCbState )
+    {
+      endPulses();
+    }
+  }
+
   /// The 6502's access of cycle `now`.
   void store( std::uint16_t address, std::uint8_t byte, Clock now );
   [[nodiscard]] std::uint8_t read( std::uint16_t address, Clock now );
@@ -97,6 +109,7 @@ public:
 
 private:
   void updateIrq( Clock from );
+  void endPulses();
   [[nodiscard]] std::uint8_t readRegister( std::uint16_t address, bool peek, Clock now );
 
   PiaPorts& mPorts;

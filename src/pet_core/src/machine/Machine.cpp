@@ -396,10 +396,13 @@ struct Machine::Board final : cpu::Bus
     }
   }
 
-  /// One cycle: the 6502's access, then what the devices do after it, then
-  /// the interrupt line the 6502 samples in the next.
+  /// One cycle: the PIAs' pulses of the last one end, then the 6502's access,
+  /// then what the devices do after it, then the interrupt line the 6502
+  /// samples in the next.
   void step()
   {
+    pia1.beginCycle();
+    pia2.beginCycle();
     cpu.tick( *this );
     switch ( video.cycle( clock, textSet, expansion ? expansion->glyphs() : std::span<std::uint8_t const>{} ) )
     {
