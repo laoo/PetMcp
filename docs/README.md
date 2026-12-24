@@ -66,6 +66,7 @@ it, never "at the end of the session".
 - [0017: A save state leaves the SD2PET out](decisions/0017-save-states-leave-the-drive-out.md)
 - [0018: The SD2PET's timing is set from the bench](decisions/0018-the-sd2pets-timing-is-set-from-the-bench.md)
 - [0019: CI runs when asked, and on a version tag](decisions/0019-ci-runs-when-asked.md)
+- [0020: The SD2PET speaks PetDrive's fast talk when asked to](decisions/0020-fast-talk.md)
 
 ### Hardware
 - [The 6502](hardware/cpu.md): where the emulated 6502 departs from m6502.h or m6502.h from the NMOS 6502, and the evidence

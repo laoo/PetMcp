@@ -36,6 +36,8 @@ set them from the owner's `bench`; `disk.timing` reads and changes them.
 | A file's next sector | 4000 | the sequential file, 74 to 167 a byte |
 | A `#` buffer starting over | 2 | the sector's second half, as fast as its first |
 | Closing a channel | 500 | not measured |
+| The fast talk's next byte | 2 | PetDrive, within 1.5 µs |
+| The fast talk's next block | 2 | PetDrive's `FAST`, 14.2 and 10.24 a byte |
 
 ## The wiring
 
@@ -64,6 +66,20 @@ calls over the host's file system, so that the DOS above it is unchanged:
 - **Entries are listed sorted by their host names.** FAT lists them in the order they were
   written to the card, which a host directory does not keep.
 - **A host name beginning with `.` is hidden**, as macOS marks such files on a FAT card.
+
+## The fast talk
+
+An option, off unless asked for ([0020](../decisions/0020-fast-talk.md)): `--fast-talk`, or
+`disk.fast_talk`. What a program does with it is in `../PetDrive/README.md`, "Fast reading", and
+the bus's side at the top of `../PetDrive/src/bus.h`; neither is repeated here. The pulse it needs
+is PIA2's ([machine.md](machine.md)).
+
+Where the emulated drive is not PetDrive:
+
+- **Files on the card talk fast too**, not only those in an image: PetDrive has images alone.
+- **A byte may be taken 4 cycles after the last.** PetDrive asks for 8 at least, so a program that
+  reads faster works here and may not there.
+- **`XF` with the option off answers 30**, as NODISKEMU answers any unknown command.
 
 ## Departures
 

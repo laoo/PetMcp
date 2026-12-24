@@ -16,6 +16,7 @@
 #include "sd2pet/DosCommands.hpp"
 #include "sd2pet/DosTypes.hpp"
 #include "sd2pet/ErrorMessages.hpp"
+#include "sd2pet/FastTalk.hpp"
 #include "sd2pet/FatOps.hpp"
 #include "sd2pet/FileOps.hpp"
 #include "sd2pet/HostFs.hpp"
@@ -47,6 +48,8 @@ struct Dos
   FatOpsState fat;
   FileOpsState files;
   DosCommandsState commands;
+  /// Not NODISKEMU's: the fast talk, an option.
+  FastTalkState fastTalk;
   /// bus.h's device_address.
   std::uint8_t deviceAddress{ 8 };
 };

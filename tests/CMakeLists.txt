@@ -7,6 +7,7 @@ add_executable( pet_tests
   machine/BoardAndSoundTest.cpp
   machine/BenchTest.cpp
   machine/DriveTest.cpp
+  machine/FastTalkTest.cpp
   machine/KeyboardTest.cpp
   machine/MachineTest.cpp
   machine/Pia6520Test.cpp

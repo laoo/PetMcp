@@ -187,6 +187,11 @@ struct DriveTiming
   std::uint64_t bufferWrap{ 2 };
   /// Closing a channel; not measured yet.
   std::uint64_t close{ 500 };
+  /// The fast talk, an option the SD2PET has not: from the PET taking a byte
+  /// to the next one, and from a block's last byte to the next block. Set from
+  /// PetDrive.
+  std::uint64_t fastByte{ 2 };
+  std::uint64_t fastBlock{ 2 };
 };
 
 /// The SD2PET as the protocol shows it.
@@ -349,6 +354,10 @@ public:
   std::string diskCommand( std::string_view command );
   [[nodiscard]] DriveTiming driveTiming() const;
   void setDriveTiming( DriveTiming const& timing );
+  /// Whether the drive knows PetDrive's fast talk as well, which the SD2PET
+  /// has not (docs/hardware/sd2pet.md); off after power-up.
+  [[nodiscard]] bool driveFastTalk() const;
+  void setDriveFastTalk( bool enabled );
 
   /// The IEEE-488 port's changes: ieeeTraceLength() are kept, the last
   /// 65536; the `index`th, 0 being the newest, must be below it.

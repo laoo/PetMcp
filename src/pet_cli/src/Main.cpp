@@ -178,6 +178,7 @@ int run( int argc, char** argv )
       ->check( CLI::ExistingDirectory );
   app.add_option( "--card-dir", settings.cardDirectory, "The directory that stands for the SD2PET's SD card" )
       ->check( CLI::ExistingDirectory );
+  app.add_flag( "--fast-talk", settings.fastTalk, "Have the SD2PET know PetDrive's fast talk as well" );
   bool noExpansion = false;
   app.add_flag( "--no-expansion", noExpansion, "Leave the $9000-$BFFF sockets empty, without the expansion board" );
   app.add_option( "--state-dir",

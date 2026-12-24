@@ -20,6 +20,8 @@ struct Settings
   std::filesystem::path romDirectory;
   /// The directory that stands for the SD2PET's SD card.
   std::filesystem::path cardDirectory;
+  /// Whether the SD2PET also knows PetDrive's fast talk.
+  bool fastTalk{};
   /// Whether the owner's expansion board fills the $9000-$BFFF sockets.
   bool expansionBoard{ true };
   /// Where `state.save` and `state.load` keep save states named without a
@@ -49,6 +51,10 @@ public:
   /// Puts the directory `directory` in the SD2PET as its card, this
   /// machine's and every one powered up after it; empty takes it out.
   void setCardDirectory( std::filesystem::path const& directory );
+
+  /// Has the SD2PET know PetDrive's fast talk or not, this machine's and every
+  /// one powered up after it.
+  void setFastTalk( bool enabled );
 
   /// The PET, or null when it could not be powered up.
   [[nodiscard]] machine::Machine* machine();

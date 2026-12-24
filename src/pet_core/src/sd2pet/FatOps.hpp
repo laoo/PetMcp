@@ -43,6 +43,10 @@ void formatDummy( Dos& dos, std::uint8_t drive, std::uint8_t* name, std::uint8_t
 
 extern FileOps const FATOPS;
 
+/// Whether `buf` is a file being read from the card. Not NODISKEMU's: the
+/// fast talk asks it (FastTalk.hpp).
+[[nodiscard]] bool isFatFileRead( Buffer const& buf );
+
 std::uint8_t imageUnmount( Dos& dos, std::uint8_t part );
 std::uint8_t imageChdir( Dos& dos, Path* path, CbmDirent* dent );
 void imageMkdir( Dos& dos, Path* path, std::uint8_t* dirname );

@@ -1804,4 +1804,9 @@ FileOps const FATOPS = {
   .rename = &fatRename,
 };
 
+bool isFatFileRead( Buffer const& buf )
+{
+  return buf.refill == fatFileRead;
+}
+
 } // namespace pet::sd2pet

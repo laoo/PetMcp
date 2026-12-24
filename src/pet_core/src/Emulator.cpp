@@ -26,6 +26,7 @@ std::expected<void, std::string> Emulator::powerUp()
   }
   mMachine = std::make_unique<machine::Machine>( std::move( *roms ), mSettings.expansionBoard );
   mMachine->setTraceCycles( mTraceCycles );
+  mMachine->setDriveFastTalk( mSettings.fastTalk );
   if ( !mSettings.cardDirectory.empty() )
   {
     mMachine->setCard( mSettings.cardDirectory );
@@ -52,6 +53,15 @@ void Emulator::setCardDirectory( std::filesystem::path const& directory )
   if ( mMachine )
   {
     mMachine->setCard( directory );
+  }
+}
+
+void Emulator::setFastTalk( bool enabled )
+{
+  mSettings.fastTalk = enabled;
+  if ( mMachine )
+  {
+    mMachine->setDriveFastTalk( enabled );
   }
 }
 

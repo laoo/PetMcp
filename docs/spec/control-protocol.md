@@ -734,13 +734,27 @@ Errors: `no_machine`, `not_found`, `mount_failed`, `load_failed` (the screen's e
 How long the SD2PET takes for each phase of its firmware, in cycles of the PET's clock
 ([hardware/sd2pet.md](../hardware/sd2pet.md), "Timing"). Answers every field:
 `atn_acknowledge`, `reaction`, `command_byte`, `listen_byte`, `talk_byte`, `dos_command`,
-`file_open`, `sector_read`, `buffer_wrap`, `close`. A change lasts until the PET is powered up
-again, which starts from the measured times.
+`file_open`, `sector_read`, `buffer_wrap`, `close`, and the fast talk's `fast_byte` and
+`fast_block`. A change lasts until the PET is powered up again, which starts from the measured
+times.
 
 ```json
 {"id":7,"method":"disk.timing","params":{"fields":{"listen_byte":300}}}
-{"id":7,"ok":true,"result":{"atn_acknowledge":2,"reaction":2,"command_byte":5,"listen_byte":300,"talk_byte":3,"dos_command":400,"file_open":2000,"sector_read":4000,"buffer_wrap":2,"close":500}}
+{"id":7,"ok":true,"result":{"atn_acknowledge":2,"reaction":2,"command_byte":5,"listen_byte":300,"talk_byte":3,"dos_command":400,"file_open":2000,"sector_read":4000,"buffer_wrap":2,"close":500,"fast_byte":2,"fast_block":2}}
 ```
+
+Errors: `no_machine`, `bad_request`.
+
+### `disk.fast_talk`
+
+| Param | Meaning |
+|---|---|
+| `enabled` | Whether the drive knows the fast talk; as it is when left out. |
+
+Whether the SD2PET also knows the fast talk of the owner's PetDrive, blocks of 256 bytes taken with
+the PIA's pulse mode ([hardware/sd2pet.md](../hardware/sd2pet.md), "The fast talk"). It is off
+unless the emulator was started with `--fast-talk`. A change is for this PET and every one powered
+up after it. Answers `{"enabled"}`.
 
 Errors: `no_machine`, `bad_request`.
 

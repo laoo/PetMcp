@@ -2444,4 +2444,20 @@ FileOps const D64OPS = { .openRead = d64OpenRead,
                          .chdir = d64Chdir,
                          .rename = d64Rename };
 
+bool isD64FileRead( Buffer const& buf )
+{
+  return buf.refill == d64Read;
+}
+
+void d64NextSector( Dos& dos, std::uint8_t part, std::uint8_t& track, std::uint8_t& sector )
+{
+  if ( sector + 1U < sectorsPerTrack( dos, part, track ) )
+  {
+    ++sector;
+    return;
+  }
+  sector = 0;
+  track = track < getParam( dos, part, ParamIndex::LAST_TRACK ) ? static_cast<std::uint8_t>( track + 1 ) : 0;
+}
+
 } // namespace pet::sd2pet

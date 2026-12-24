@@ -76,6 +76,8 @@ petmcp --rom-dir path/to/vice/data/PET game.d64
 - A disk image opened or dropped the same way is entered in the SD2PET, and its first program is
   loaded with `LOAD"*",8` and run.
 - `--no-expansion` leaves the expansion board's sockets empty, as on a plain 3032.
+- `--fast-talk` has the SD2PET also send blocks without the handshake, as PetDrive does
+  ([docs/hardware/sd2pet.md](docs/hardware/sd2pet.md)). A real SD2PET cannot.
 
 The host keyboard types what its keys make: a key that makes `+` on the host types `+` on the
 PET, whatever the layouts. A letter's SHIFT is the PET's SHIFT, so capitals make graphics in the
@@ -127,7 +129,8 @@ petmcp-cli --batch tests/regression/basic.json --rom-dir vice/data/PET  # check 
 
 Useful options:
 
-- `--card-dir DIR` is the SD2PET's card; `--no-expansion` takes the expansion board out.
+- `--card-dir DIR` is the SD2PET's card; `--no-expansion` takes the expansion board out;
+  `--fast-talk` gives the drive PetDrive's fast talk.
 - `--state-dir DIR` is where `state.save` and `state.load` keep save states.
 - `--batch FILE` runs a batch script and checks it against its recorded sums. `--record` writes
   the sums into the script. The format is in [docs/spec/batch.md](docs/spec/batch.md).

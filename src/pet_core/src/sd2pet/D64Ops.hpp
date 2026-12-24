@@ -72,4 +72,12 @@ std::uint8_t d64BamCommit( Dos& dos );
 void d64RawDirectory( Dos& dos, Path* path, Buffer* buf );
 void d64Invalidate( Dos& dos );
 
+// Not NODISKEMU's: what the fast talk asks of an image (FastTalk.hpp).
+
+/// Whether `buf` is a file being read from an image.
+[[nodiscard]] bool isD64FileRead( Buffer const& buf );
+/// Moves on to the next sector in the order of the disk; past its last one,
+/// `track` is 0.
+void d64NextSector( Dos& dos, std::uint8_t part, std::uint8_t& track, std::uint8_t& sector );
+
 } // namespace pet::sd2pet

@@ -35,6 +35,7 @@ add_library( pet_core
   src/sd2pet/Dos.cpp
   src/sd2pet/DosCommands.cpp
   src/sd2pet/ErrorMessages.cpp
+  src/sd2pet/FastTalk.cpp
   src/sd2pet/FatOps.cpp
   src/sd2pet/FileOps.cpp
   src/sd2pet/HostFs.cpp

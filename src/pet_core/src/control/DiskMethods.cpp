@@ -159,7 +159,7 @@ std::string linesOf( std::uint8_t lines )
 /// member written out as a template argument.
 using TimingField = decltype( &machine::DriveTiming::reaction );
 
-constexpr std::array<std::pair<std::string_view, TimingField>, 10> TIMING_FIELDS{ {
+constexpr std::array<std::pair<std::string_view, TimingField>, 12> TIMING_FIELDS{ {
     { "atn_acknowledge", &machine::DriveTiming::atnAcknowledge },
     { "reaction", &machine::DriveTiming::reaction },
     { "command_byte", &machine::DriveTiming::commandByte },
@@ -170,6 +170,8 @@ constexpr std::array<std::pair<std::string_view, TimingField>, 10> TIMING_FIELDS
     { "sector_read", &machine::DriveTiming::sectorRead },
     { "buffer_wrap", &machine::DriveTiming::bufferWrap },
     { "close", &machine::DriveTiming::close },
+    { "fast_byte", &machine::DriveTiming::fastByte },
+    { "fast_block", &machine::DriveTiming::fastBlock },
 } };
 
 } // namespace
@@ -180,7 +182,8 @@ void addDiskMethods( Dispatcher& dispatcher, Emulator& emulator )
       "disk.timing",
       info( "How long the SD2PET takes for each phase of its firmware, in cycles; given fields change it until "
             "the PET is powered up again. Answers every field: atn_acknowledge, reaction, command_byte, "
-            "listen_byte, talk_byte, dos_command, file_open, sector_read, buffer_wrap, close "
+            "listen_byte, talk_byte, dos_command, file_open, sector_read, buffer_wrap, close, "
+            "fast_byte, fast_block "
             "(docs/hardware/sd2pet.md).",
             { { .name = "fields",
                 .type = "object",
@@ -219,6 +222,34 @@ void addDiskMethods( Dispatcher& dispatcher, Emulator& emulator )
           result[std::string{ name }] = timing.*member;
         }
         return result;
+      } );
+
+  dispatcher.add(
+      "disk.fast_talk",
+      info( "Whether the SD2PET also knows the fast talk of the owner's PetDrive, blocks of 256 bytes a program "
+            "takes with the PIA's pulse mode ($2C in $E821), from a channel opened with its secondary address plus "
+            "16; the command XF answers 00 then. A real SD2PET has none, and it is off unless asked for. Given, "
+            "enabled changes it, for this PET and those powered up after it.",
+            { { .name = "enabled",
+                .type = "boolean",
+                .description = "Whether it is on; as it is when left out.",
+                .required = false } } ),
+      [&emulator]( Json const& params ) -> Outcome
+      {
+        if ( params.contains( "enabled" ) )
+        {
+          if ( !params.at( "enabled" ).is_boolean() )
+          {
+            return std::unexpected( badRequest( "enabled is a boolean" ) );
+          }
+          emulator.setFastTalk( params.at( "enabled" ).get<bool>() );
+        }
+        auto const machine = machineOf( emulator );
+        if ( !machine )
+        {
+          return std::unexpected( machine.error() );
+        }
+        return Json{ { "enabled", ( *machine )->driveFastTalk() } };
       } );
 
   dispatcher.add( "disk.status",

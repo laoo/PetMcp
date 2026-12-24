@@ -58,6 +58,7 @@ constexpr std::uint8_t IEEE_UNTALK = 0x5F;
 
 // Upper four bit commands with attached secondary address
 constexpr std::uint8_t IEEE_SECONDARY = 0x60;
+constexpr std::uint8_t IEEE_SECONDARY_FAST = 0x70; // the fast talk's: a secondary address + 16
 constexpr std::uint8_t IEEE_CLOSE = 0xE0;
 constexpr std::uint8_t IEEE_OPEN = 0xF0;
 
@@ -385,9 +386,10 @@ void Sd2Pet::step( Clock now )
           mListenActive = 0;
         }
       }
-      else if ( cmd4 == IEEE_SECONDARY )
+      else if ( cmd4 == IEEE_SECONDARY || ( cmd4 == IEEE_SECONDARY_FAST && mDos->fastTalk.enabled ) )
       {
         mSa = sa;
+        mFastAsked = cmd4 == IEEE_SECONDARY_FAST;
         next = State::SECONDARY_WAIT_ATN;
       }
       else if ( cmd4 == IEEE_CLOSE )
@@ -422,7 +424,14 @@ void Sd2Pet::step( Clock now )
       }
       else if ( mTalkingDevice != 0 )
       {
-        talkLoop( mSa, now );
+        if ( mFastAsked )
+        {
+          fastTalkLoop( mSa, now );
+        }
+        else
+        {
+          talkLoop( mSa, now );
+        }
       }
       else
       {
@@ -681,6 +690,94 @@ void Sd2Pet::step( Clock now )
       apply( now );
       mState = State::COMMAND_READY;
       break;
+
+    // bus_fast
+    case State::FAST_WAIT_LISTENER:
+      // Both low, as CHKIN leaves them, before the PET begins to pulse NDAC
+      if ( mAtnReceived )
+      {
+        mState = State::COMMAND_READY;
+        break;
+      }
+      if ( !line( IEEE_NRFD ) && !line( IEEE_NDAC ) )
+      {
+        react( State::FAST_BLOCK, now );
+      }
+      return;
+
+    case State::FAST_BLOCK:
+      if ( mAtnReceived || line( IEEE_NRFD ) )
+      {
+        mState = State::FAST_CUT;
+        break;
+      }
+      if ( !fastFill( *mDos, mSa, mFastBlock, mFastMark ) )
+      {
+        mState = State::FAST_WAIT_ATN;
+        break;
+      }
+      mFastPosition = 0;
+      mData = static_cast<std::uint8_t>( ~mFastBlock.data.front() ); // high is 1
+      mDataTalk = true;
+      mEoi = !mFastBlock.last;
+      mDav = false;
+      apply( now );
+      mNdacWasLow = !line( IEEE_NDAC );
+      mState = State::FAST_SEND;
+      return;
+
+    case State::FAST_SEND:
+    {
+      if ( mAtnReceived || line( IEEE_NRFD ) )
+      {
+        mState = State::FAST_CUT;
+        break;
+      }
+      bool const ndacLow = !line( IEEE_NDAC );
+      bool const taken = ndacLow && !mNdacWasLow;
+      mNdacWasLow = ndacLow;
+      if ( !taken )
+      {
+        return;
+      }
+      if ( ++mFastPosition < FAST_BLOCK_SIZE )
+      {
+        busy( State::FAST_NEXT_BYTE, now, mTiming.fastByte );
+        return;
+      }
+      mFastMark.at = nullptr; // taken whole
+      mDav = true;
+      mEoi = true;
+      mDataTalk = false;
+      apply( now );
+      busy( State::FAST_BLOCK, now, mTiming.fastBlock );
+      return;
+    }
+
+    case State::FAST_NEXT_BYTE:
+      mData = static_cast<std::uint8_t>( ~mFastBlock.data.at( mFastPosition ) );
+      apply( now );
+      mNdacWasLow = !line( IEEE_NDAC );
+      mState = State::FAST_SEND;
+      return;
+
+    case State::FAST_CUT:
+      // DAV goes high at once: the kernal waits for it before it pulls ATN
+      fastRestore( *mDos, mSa, mFastMark );
+      mDav = true;
+      mEoi = true;
+      mDataTalk = false;
+      apply( now );
+      mState = State::FAST_WAIT_ATN;
+      break;
+
+    case State::FAST_WAIT_ATN:
+      if ( mAtnReceived )
+      {
+        mState = State::COMMAND_READY;
+        break;
+      }
+      return;
     }
   }
 }
@@ -796,6 +893,28 @@ void Sd2Pet::talkLoop( std::uint8_t sa, Clock now )
   mState = State::TALK_OUTER;
 }
 
+/// The fast talk's start. A channel that cannot talk fast sends nothing, as on
+/// PetDrive, and DAV stays high.
+void Sd2Pet::fastTalkLoop( std::uint8_t sa, Clock now )
+{
+  Buffer const* const buffer = findBuffer( *mDos, sa );
+  mFastMark.at = nullptr;
+  if ( buffer == nullptr || !canTalkFast( *buffer ) )
+  {
+    if ( buffer != nullptr )
+    {
+      setError( *mDos, ERROR_NO_CHANNEL );
+    }
+    busIdle();
+    apply( now );
+    mState = State::FAST_WAIT_ATN;
+    return;
+  }
+  ctrlPortsTalk();
+  apply( now );
+  mState = State::FAST_WAIT_LISTENER;
+}
+
 void Sd2Pet::unlisten( Clock now )
 {
   busIdle();
@@ -852,6 +971,7 @@ void Sd2Pet::interfaceClear( Clock now )
   }
   guarded( [&] { freeMultipleBuffers( *mDos, FMB_USER_CLEAN ); } );
   init();
+  mFastMark.at = nullptr;
   setError( *mDos, ERROR_DOSVERSION );
   mAtnReceived = false;
   mAtnInterruptPending = false;
@@ -862,6 +982,7 @@ void Sd2Pet::interfaceClear( Clock now )
 
 void Sd2Pet::idle( Clock now )
 {
+  fastRestore( *mDos, mSa, mFastMark );
   busIdle();
   mAtnReceived = false;
   mAtnInterruptPending = false;
@@ -882,6 +1003,7 @@ void Sd2Pet::setCard( std::filesystem::path const& root )
   guarded(
       [&]
       {
+        mFastMark.at = nullptr;
         freeMultipleBuffers( *mDos, FMB_ALL );
         mDos->card.setRoot( root );
         fatopsInit( *mDos, 0 );
@@ -972,6 +1094,16 @@ Timing const& Sd2Pet::timing() const
 void Sd2Pet::setTiming( Timing const& timing )
 {
   mTiming = timing;
+}
+
+bool Sd2Pet::fastTalk() const
+{
+  return mDos->fastTalk.enabled;
+}
+
+void Sd2Pet::setFastTalk( bool enabled )
+{
+  mDos->fastTalk.enabled = enabled;
 }
 
 } // namespace pet::sd2pet

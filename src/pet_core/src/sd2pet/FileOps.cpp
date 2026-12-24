@@ -838,6 +838,7 @@ void openBuffer( Dos& dos, std::uint8_t secondary )
     buf->refill = directbufferRefill;
     buf->pvt.buffer.first = buf;
     markWriteBuffer( buf );
+    fastBufferOpened( dos, secondary );
   }
 }
 

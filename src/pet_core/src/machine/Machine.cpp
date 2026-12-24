@@ -688,6 +688,16 @@ void Machine::setDriveTiming( DriveTiming const& timing )
   mBoard->drive.setTiming( timing );
 }
 
+bool Machine::driveFastTalk() const
+{
+  return mBoard->drive.fastTalk();
+}
+
+void Machine::setDriveFastTalk( bool enabled )
+{
+  mBoard->drive.setFastTalk( enabled );
+}
+
 std::size_t Machine::ieeeTraceLength() const
 {
   return mBoard->bus.traceLength();

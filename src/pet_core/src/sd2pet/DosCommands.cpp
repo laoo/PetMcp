@@ -402,6 +402,8 @@ void parseBlock( Dos& dos )
     if ( *str == 'R' )
     {
       readSector( dos, buf, buf->pvt.buffer.part, params[2], params[3] );
+      if ( dos.errors.currentError == ERROR_OK )
+        fastSectorRead( dos, params[0], buf->pvt.buffer.part, params[2], params[3] );
       if ( commandBuffer[0] == 'B' )
       {
         buf->position = 1;
@@ -1549,6 +1551,12 @@ void parseXcommand( Dos& dos )
   case '?':
     /* Output the long version string */
     setError( dos, ERROR_LONGVERSION );
+    break;
+
+  case 'F':
+    // Not NODISKEMU's: XF asks whether the drive knows the fast talk.
+    if ( !dos.fastTalk.enabled || dos.commands.commandLength != 2 )
+      setError( dos, ERROR_SYNTAX_UNKNOWN );
     break;
 
   default:

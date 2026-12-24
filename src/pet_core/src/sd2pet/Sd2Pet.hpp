@@ -17,9 +17,13 @@
 // busy for the time Timing gives that call, as the ATmega would be, while the
 // ATN interrupt still answers. Left out: the IEC bus, the LCD, the buttons,
 // the UART, and the sleep the buttons put the bus in.
+//
+// Added, as an option the firmware has not: PetDrive's fast talk
+// (FastTalk.hpp), ported from ../PetDrive/src/bus.h's bus_fast().
 
 #include "machine/Clock.hpp"
 #include "pet/machine/Machine.hpp"
+#include "sd2pet/FastTalk.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -97,6 +101,10 @@ public:
   [[nodiscard]] Timing const& timing() const;
   void setTiming( Timing const& timing );
 
+  /// Whether the drive knows the fast talk; off, it is NODISKEMU's alone.
+  [[nodiscard]] bool fastTalk() const;
+  void setFastTalk( bool enabled );
+
 private:
   /// Where the firmware is: each loop it waits in, and the steps between.
   enum class State : std::uint8_t
@@ -139,7 +147,16 @@ private:
     TALK_ABORT_IDLE,
     TALK_ABORT,
     TALK_ABORT_RELEASE_IDLE,
-    TALK_ABORT_RELEASE
+    TALK_ABORT_RELEASE,
+    /// The fast talk: until the PET holds NRFD and NDAC low; a block to
+    /// offer; its bytes, each taken by a fall of NDAC and followed by the
+    /// next; cut by the PET; over, until ATN.
+    FAST_WAIT_LISTENER,
+    FAST_BLOCK,
+    FAST_SEND,
+    FAST_NEXT_BYTE,
+    FAST_CUT,
+    FAST_WAIT_ATN
   };
 
   /// ieee488_RxByte's answers.
@@ -182,6 +199,7 @@ private:
   void listenLoop( ListenAction action, std::uint8_t sa, machine::Clock now );
   void listenByte( machine::Clock now );
   void talkLoop( std::uint8_t sa, machine::Clock now );
+  void fastTalkLoop( std::uint8_t sa, machine::Clock now );
   void unlisten( machine::Clock now );
   void untalk();
   void close( std::uint8_t sa, machine::Clock now );
@@ -231,6 +249,13 @@ private:
   /// ieee488_TalkLoop's byte.
   std::uint8_t mTalkChar{};
   bool mLastByte{};
+  /// The secondary address asked for the fast talk; its block, the byte of it
+  /// on the lines, the channel before it, and NDAC as last seen.
+  bool mFastAsked{};
+  FastBlock mFastBlock;
+  std::size_t mFastPosition{};
+  FastMark mFastMark;
+  bool mNdacWasLow{};
 };
 
 } // namespace pet::sd2pet

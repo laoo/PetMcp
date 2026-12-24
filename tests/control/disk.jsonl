@@ -1,6 +1,6 @@
 # The SD2PET through the protocol (docs/spec/control-protocol.md, disk.*): a
 # card, a D64 entered on it, its listing on the PET's screen, a program run
-# from it with disk.run, and the bus that carried it. Run from the build's
+# from it with disk.run, the bus that carried it, and the fast talk. Run from the build's
 # tests directory, where pet_test_disk has written disk/hello.d64, with VICE's
 # ROMs (tests/CMakeLists.txt); disk.expect holds the answers.
 {"id":2,"method":"disk.status","params":{}}
@@ -18,3 +18,10 @@
 {"id":14,"method":"ieee.trace","params":{"count":8}}
 {"id":15,"method":"disk.run","params":{"file":"missing"}}
 {"id":16,"method":"disk.unmount","params":{}}
+{"id":17,"method":"disk.fast_talk","params":{}}
+{"id":18,"method":"disk.command","params":{"command":"xf"}}
+{"id":19,"method":"disk.fast_talk","params":{"enabled":true}}
+{"id":20,"method":"disk.command","params":{"command":"xf"}}
+{"id":21,"method":"emu.reset","params":{"power":true}}
+{"id":22,"method":"disk.fast_talk","params":{}}
+{"id":23,"method":"disk.fast_talk","params":{"enabled":1}}
